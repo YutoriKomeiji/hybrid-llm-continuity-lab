@@ -24,6 +24,8 @@ jobs:
         run: python continuity_guard_demo.py
       - name: Run 9 synthetic subprocess restart tests
         run: python continuity_restart_fixture.py
+      - name: Run portable continuation worksheet tests
+        run: python continuation_worksheet.py self-test
   pinned-rpr-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 5

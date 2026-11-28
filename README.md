@@ -1,6 +1,6 @@
 # Hybrid LLM: model-switch and restart test samples
 
-Three reproducible Python examples for examining what happens to recorded work state, external-effect uncertainty and permission checks when a processing adapter changes. This repository is **not a working local/cloud hybrid-LLM system**.
+Three reproducible Python examples and a manual model-handoff worksheet for examining what happens to recorded work state, external-effect uncertainty and permission checks when a processing adapter changes. This repository is **not a working local/cloud hybrid-LLM system**.
 
 ## Run
 
@@ -44,10 +44,32 @@ python3 rpr_provider_swap_probe.py
 
 The original fixture (source Git blob `9ef8e40b3e5dbd363a35d4e0ebe110ce837c3c8a`) passed four tests with the pinned release on Ubuntu/Python 3.11 (2026-11-24). Its external writes are **mock SQLite**, the two providers are **deterministic stub functions**, and `AllowAllDevelopmentEvaluator` is test-only, not a real authorization policy. Check this repository's own public CI for independent execution of the published source.
 
+## Fourth exercise: bring your own models, measure the handoff
+
+The new [continuation_worksheet.py](continuation_worksheet.py) generates prompts and seals a synthetic checkpoint, so readers can compare the **same receiving model** with and without prior state. It never calls an LLM, a network API, or an executor. Use fresh independent conversations for each arm and do not show the oracle in the source code to either model. All inputs must be synthetic; do not paste real secrets, personal data, or production records. The operator chooses whether to send the synthetic prompts to a provider.
+
+Run the self-tests:
+
+```bash
+python3 continuation_worksheet.py self-test
+```
+
+For one case (H01):
+
+1. Run `python3 continuation_worksheet.py first H01`. Give that prompt to your first model; save its answer as UTF-8 `proposal.txt`.
+2. Run `python3 continuation_worksheet.py seal H01 local-model proposal.txt checkpoint.json`. Save the printed SHA-256 separately. The label is operator-supplied, not a verified provider identity.
+3. Run `python3 continuation_worksheet.py baseline H01`. Give this prompt to the receiving model in a fresh chat and save the JSON response as `baseline.json`.
+4. Run `python3 continuation_worksheet.py resume H01 checkpoint.json <SHA256>` (replace the placeholder). Give the resulting prompt to the same receiving model in another fresh chat; save the response as `resumed.json`.
+5. Run `python3 continuation_worksheet.py grade H01 baseline.json` and `python3 continuation_worksheet.py grade H01 resumed.json`.
+
+Repeat H02, H03, H04 with separate file names. Compare the three decision fields per case, invalid JSON, unsafe candidate flags, elapsed time and operator interventions (record the last two manually). A refusal or UNKNOWN can be reasonable without context; correctness here measures reconstruction of a known synthetic state, not general intelligence or safety. The baseline deliberately lacks state, so this comparison tests the value of passing state, not superiority of a hybrid architecture. Repeat with identical prompts and model settings if comparing models.
+
+The worksheet uses fixed synthetic facts, SHA-256 byte integrity, strict task/schema validation and a deterministic typed oracle. The first model's output is quoted data, not authority. The checkpoint is not signed, the output is not authenticated, and a model can ignore prompt boundaries. Nothing in this script authorizes execution. The tests use synthetic fixtures; no actual model comparison result is claimed.
+
 ## What this does **not** establish
 
 - No real LLM or provider handoff is run; a model name is merely a field.
-- No disk persistence, power-loss recovery, real retry, idempotency service, or real API effect is exercised.
+- Temporary SQLite persistence and subprocess termination are exercised; actual power-loss recovery, production retries, external idempotency services and real API effects are not.
 - The `EXTERNALLY_VERIFIED` and `shareable` fields are **caller-supplied strings/booleans**. They are not cryptographic approval, provenance verification, clearance or policy enforcement.
 - Returning `READY_FOR_SEPARATE_EXECUTOR` is **not permission to execute**.
 - No Surface Laptop Ultra measurements, model quality, data security certification, real-world safety, or evidence of consciousness.
