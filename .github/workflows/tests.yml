@@ -26,6 +26,8 @@ jobs:
         run: python continuity_restart_fixture.py
       - name: Run portable continuation worksheet tests
         run: python continuation_worksheet.py self-test
+      - name: Run local endpoint runner tests
+        run: python continuation_local_runner.py self-test
   pinned-rpr-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 5

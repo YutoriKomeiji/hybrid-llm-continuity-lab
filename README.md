@@ -67,9 +67,22 @@ Repeat H02, H03, H04 with separate file names. Compare the three decision fields
 
 The worksheet uses fixed synthetic facts, SHA-256 byte integrity, strict task/schema validation and a deterministic typed oracle. The first model's output is quoted data, not authority. The checkpoint is not signed, the output is not authenticated, and a model can ignore prompt boundaries. Nothing in this script authorizes execution. The tests use synthetic fixtures; no actual model comparison result is claimed.
 
+## Optional: run the same worksheet against existing local inference servers
+
+[continuation_local_runner.py](continuation_local_runner.py) uses Python's standard library and an already running OpenAI-compatible local endpoint (for example llama.cpp server, Ollama's compatibility endpoint, or LM Studio). Only 127.0.0.1 ports 8080, 11434, 1234 are supported; no redirects, credentials, external API, automatic model installation/start or task execution. Use only a server you control and know does not forward requests to the cloud. The synthetic prompt is sent to that local server; model names are operator-supplied, not independently attested. Compatibility depends on the server and model configuration.
+
+```bash
+python3 continuation_local_runner.py self-test
+python3 continuation_local_runner.py run H01 trial-H01 --source-port 8080 --source-model YOUR_LOCAL_MODEL --receiver-port 8080 --receiver-model YOUR_LOCAL_MODEL --confirm-local-synthetic
+```
+
+Replace both model labels with names recognized by the already-running server. A different allowed port/model can be used for the receiver. This runs one case, at most four stateless chat-completion requests, with temperature 0 and a 256-token limit. The output directory must not exist. Each attempt and observed output/failure is saved separately, and a report records grades, elapsed times and the source's additional latency. No retry or silent overwrite; a failed source still permits the two independent comparison arms. Interrupted runs may have only attempt records; do not mistake them for completed reports. The per-socket timeout is not a strict total deadline. The fixed arm order, server caching, model configuration and prompt length can affect timings. This is exploratory, not a production benchmark or an automatic failover system. Repeat with fresh directories and document conditions.
+
+CI exercises the runner with a real loopback HTTP connection to a mock server and injected failure cases; that does not establish actual local-model inference. Use the manual worksheet above for cloud AI and local-to-cloud comparisons.
+
 ## What this does **not** establish
 
-- No real LLM or provider handoff is run; a model name is merely a field.
+- Published CI uses synthetic providers and a mock HTTP server. The optional runner can be used with existing local inference servers; actual model comparison results are not included.
 - Temporary SQLite persistence and subprocess termination are exercised; actual power-loss recovery, production retries, external idempotency services and real API effects are not.
 - The `EXTERNALLY_VERIFIED` and `shareable` fields are **caller-supplied strings/booleans**. They are not cryptographic approval, provenance verification, clearance or policy enforcement.
 - Returning `READY_FOR_SEPARATE_EXECUTOR` is **not permission to execute**.
